@@ -91,6 +91,29 @@ const services: ServiceConfig[] = [
       };
     },
   },
+  {
+    // api.ip2location.io 不返回 CORS 头，只在桌面端（代理/直连）请求里使用
+    getUrl: (ip) => (ip ? `https://api.ip2location.io/?ip=${encodeURIComponent(ip)}` : 'https://api.ip2location.io/'),
+    supportsLookup: true,
+    skipBrowser: true,
+    parser: (data: any) => {
+      if (!data?.ip || data?.error) return null;
+      // IP2Location 用 "-" 表示没有数据的字段
+      const known = (value: any) => (typeof value === 'string' && value !== '-' ? value : undefined);
+      return {
+        ip: data.ip,
+        country: known(data.country_name),
+        countryCode: known(data.country_code),
+        region: known(data.region_name),
+        city: known(data.city_name),
+        org: known(data.as),
+        asn: known(data.asn) ? `AS${data.asn}` : undefined,
+        timezone: known(data.time_zone),
+        latitude: typeof data.latitude === 'number' ? data.latitude : undefined,
+        longitude: typeof data.longitude === 'number' ? data.longitude : undefined,
+      };
+    },
+  },
 ];
 
 const parseData = (data: any) => {
